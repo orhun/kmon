@@ -115,7 +115,7 @@ impl Style {
 		];
 		match args.try_get_one::<String>(arg_name) {
 			Ok(Some(v)) => *colors.get::<str>(&v.to_lowercase()).unwrap_or({
-				if let Ok(rgb) = Rgb::from_hex_str(&format!("#{v}")) {
+				if let Ok(rgb) = Rgb::from_hex(v) {
 					Box::leak(Box::new(Color::Rgb(
 						rgb.red() as u8,
 						rgb.green() as u8,
@@ -207,6 +207,20 @@ mod tests {
 		);
 		assert_eq!(2, styled_text.lines());
 		assert_eq!("test", styled_text.raw_text);
+	}
+	#[test]
+	fn test_hex_color() {
+		for (value, expected) in [
+			("19683a", Color::Rgb(0x19, 0x68, 0x3a)),
+			("#19683a", Color::Rgb(0x19, 0x68, 0x3a)),
+			("e35", Color::Rgb(0xee, 0x33, 0x55)),
+			("red", Color::Red),
+			("not-a-color", Color::Gray),
+		] {
+			let args = crate::args::get_args()
+				.get_matches_from(vec!["kmon", "--color", value]);
+			assert_eq!(expected, Style::get_color(&args, "color", Color::Gray));
+		}
 	}
 	#[test]
 	fn test_unicode() {
